@@ -1,8 +1,11 @@
--- Local development seed data. NOT run by Flyway (which only reads
--- db/migration) and never executed automatically — run it explicitly:
+-- Dev/test seed data. NOT run by Flyway (which only reads db/migration).
+-- Locally it's never executed automatically — run it explicitly:
 --
 --   docker compose exec -T mysql mysql -u streaming -pstreaming streaming \
 --     < app/src/main/resources/db/seed/dev_user.sql
+--
+-- On real AWS, k8s/aws/deploy.sh applies it to RDS on every deploy, so
+-- these logins also exist on the (public) deployed environment.
 --
 -- Logins (all sharing the same password so any of the five can be used
 -- interchangeably): dev@example.com, dev2@example.com, dev3@example.com,
