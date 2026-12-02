@@ -130,6 +130,33 @@ class LiveWatchControllerTest {
 				.andExpect(content().string(Matchers.containsString("<video")));
 	}
 
+	@Test
+	@WithMockUser
+	void watchPageLoadsTheIvsPlayerForWebRtcStreamsWithHlsJsAsTheFallback() throws Exception {
+		when(liveCatalogService.findDetail(9L)).thenReturn(Optional.of(new LiveStreamDetail(
+				9L, "Browser cam", null, StreamStatus.LIVE, "pool-webrtc-0",
+				"https://d123.cloudfront.net/live-webrtc/pool-webrtc-0/master.m3u8", "Reiko", Instant.EPOCH,
+				IngestMode.WEBRTC)));
+
+		mockMvc.perform(get("/streams/9"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(Matchers.containsString(
+						"https://player.live-video.net/1.59.0/amazon-ivs-player.min.js")))
+				.andExpect(content().string(Matchers.containsString("hls.min.js")))
+				.andExpect(content().string(Matchers.containsString("\"WEBRTC\"")));
+	}
+
+	@Test
+	@WithMockUser
+	void watchPageNeverLoadsTheIvsPlayerForRtmpStreams() throws Exception {
+		when(liveCatalogService.findDetail(7L)).thenReturn(Optional.of(live()));
+
+		mockMvc.perform(get("/streams/7"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(Matchers.not(Matchers.containsString("amazon-ivs-player"))))
+				.andExpect(content().string(Matchers.containsString("hls.min.js")));
+	}
+
 	/**
 	 * The playback URL must never appear as visible page text/markup - only
 	 * inside the player's own <script> block, where hls.js needs it to

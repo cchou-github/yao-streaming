@@ -37,7 +37,7 @@ Both protocols are *ingest-only* concerns — once video reaches AWS's transcodi
 - A **variant manifest/playlist** lists the actual segment files (or, for CMAF, byte ranges within a single file) for one rendition, refreshed periodically for live content.
 - **Segments** are the actual media chunks a player fetches and plays back to back.
 
-HLS's appeal is that it's just HTTP: segments and manifests are ordinary files a CDN can cache and serve, no special streaming server or persistent connection needed on the viewer's side. Every browser can play it either natively (Safari) or via a small JavaScript library (`hls.js`, used everywhere else in this platform).
+HLS's appeal is that it's just HTTP: segments and manifests are ordinary files a CDN can cache and serve, no special streaming server or persistent connection needed on the viewer's side. Every browser can play it either natively (Safari) or via a small JavaScript library (`hls.js`, used for VOD and RTMP live playback in this platform; IVS live streams use the Amazon IVS Player instead — see below).
 
 Two flavors of HLS show up across this platform's pipelines:
 
@@ -54,7 +54,7 @@ Different combinations of ingest protocol and delivery tuning land at very diffe
 | Low-latency HLS/CMAF, tuned player | any | 2–5s |
 | WebRTC, viewer-to-viewer | WebRTC | sub-second |
 
-AWS IVS's "Low-Latency Streaming" product is built on CMAF and is capable of the 2–5s range — but that requires the *player* to actually exploit the low-latency manifest structure. This platform's current player (`hls.js` with a generic, stability-tuned configuration) treats every live manifest the same way it treats a finished VOD file, deliberately buffering a few segments behind the live edge for smooth playback. That buffering is what accounts for the platform's current live latency landing closer to the "tuned low-latency HLS" range's upper end than IVS's theoretical floor — a player-side tuning gap, not a limitation of the underlying transport. See [Future Improvements](future-improvements.md) for what closing that gap would involve.
+AWS IVS's "Low-Latency Streaming" product is capable of under 5 seconds end to end — but AWS documents that figure only with its own player, which exploits IVS's low-latency delivery; generic HLS players reach about 10 seconds on the same stream at best. So the two live paths are played differently: IVS (browser/WebRTC) streams use the **Amazon IVS Player**, while RTMP streams (MediaLive → MediaPackage) use `hls.js` with a generic, stability-tuned configuration that deliberately buffers a few segments behind the live edge. That buffering is a player-side tuning gap on the RTMP path, not a limitation of the underlying transport. See [Future Improvements](future-improvements.md) for what closing it would involve.
 
 ---
 

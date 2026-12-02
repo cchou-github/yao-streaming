@@ -15,7 +15,7 @@ A video platform combining on-demand video (upload, transcode, catalog, watch) w
 ## Tech stack
 
 - **Language & framework**: Java, Spring Boot (Spring MVC, Spring Security, Spring Data JPA, Spring Session JDBC)
-- **View layer**: Thymeleaf (server-rendered), hls.js, AWS IVS Broadcast SDK for Web
+- **View layer**: Thymeleaf (server-rendered), hls.js, AWS IVS Broadcast SDK and IVS Player SDK for Web
 - **Database & migrations**: MySQL, Flyway
 - **Testing**: JUnit, Testcontainers
 - **Containers & orchestration**: Docker, Docker Compose, Kubernetes (EKS)
