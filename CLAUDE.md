@@ -123,6 +123,11 @@ travels with a clone. A few things don't and need redoing:
   per-feature flows, deployment). See README.md for concrete commands
   (local dev, tests, deployment).
 - `.claude/skills/` — project-specific Claude Code skills (`deploy`,
-  `verify-live-streaming`) encoding this project's own established
-  workflows, on top of whatever generic AWS/Terraform skills are already
-  available.
+  `verify-live-streaming`, `pr-review`) encoding this project's own
+  established workflows, on top of whatever generic AWS/Terraform skills
+  are already available.
+- `.claude/settings.json` + `.claude/hooks/` — shared Claude Code harness:
+  `terraform apply`/`destroy` always prompt; commits/pushes to `main` and
+  staging state/plan/tfvars/`k8s/aws/app.yaml` are blocked; every
+  `gh pr create` is followed by the `pr-review` self-review; each session
+  starts with open PRs and whether AWS infra is currently up (billing).
