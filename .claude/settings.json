@@ -20,9 +20,9 @@
       "Bash(aws sts get-caller-identity*)"
     ],
     "deny": [
-      "Read(terraform/terraform.tfstate*)",
-      "Read(terraform/*.tfplan)",
-      "Read(terraform/*.tfvars)"
+      "Read(**/*.tfstate*)",
+      "Read(**/*.tfplan)",
+      "Read(**/terraform.tfvars)"
     ]
   },
   "hooks": {
