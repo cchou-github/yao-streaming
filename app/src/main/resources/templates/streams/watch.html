@@ -67,9 +67,18 @@
 </main>
 
 <th:block th:if="${stream.playable}">
+    <!-- IVS (WEBRTC) streams only: AWS documents sub-5s latency for IVS
+         *only* with its own player - generic HLS players (hls.js, Safari's
+         native one) land around 10s at best on the same stream. Loaded from
+         AWS's CDN with an exact version pin, the same way golive.html loads
+         the IVS Broadcast SDK. MediaLive/RTMP streams come out of
+         MediaPackage, which the IVS player can't play, so they never load it. -->
+    <script th:if="${stream.ingestMode.name() == 'WEBRTC'}"
+            src="https://player.live-video.net/1.59.0/amazon-ivs-player.min.js"></script>
     <script th:src="@{/vendor/hls.min.js}"></script>
     <script th:inline="javascript">
         const source = /*[[${stream.playbackUrl}]]*/ '';
+        const ingestMode = /*[[${stream.ingestMode.name()}]]*/ 'RTMP';
         const video = document.getElementById('player');
         const error = document.getElementById('player-error');
 
@@ -78,25 +87,61 @@
             error.textContent = message;
         }
 
-        // Same player logic as videos/watch.html: Safari plays HLS
-        // natively, everyone else needs hls.js. A live manifest is no
-        // different from VOD's here - it's still just an HLS playlist, the
-        // player has no idea (or need to know) it's live vs. finished.
-        if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = source;
+        // Generic HLS playback - same as videos/watch.html: Safari plays HLS
+        // natively, everyone else needs hls.js. Used for every RTMP stream,
+        // and as the fallback for an IVS stream when the IVS player can't
+        // run (CDN blocked, or IVSPlayer.isPlayerSupported is false).
+        function playWithGenericHls() {
+            if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = source;
+            }
+            else if (window.Hls && Hls.isSupported()) {
+                const hls = new Hls({ enableWorker: true, liveSyncDurationCount: 3 });
+                hls.loadSource(source);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.ERROR, (event, data) => {
+                    if (data.fatal) {
+                        fail('Playback failed: ' + data.type + ' (' + data.details + ')');
+                    }
+                });
+            }
+            else {
+                fail('This browser cannot play HLS.');
+            }
         }
-        else if (window.Hls && Hls.isSupported()) {
-            const hls = new Hls({ enableWorker: true, liveSyncDurationCount: 3 });
-            hls.loadSource(source);
-            hls.attachMedia(video);
-            hls.on(Hls.Events.ERROR, (event, data) => {
-                if (data.fatal) {
-                    fail('Playback failed: ' + data.type + ' (' + data.details + ')');
+
+        function playWithIvsPlayer() {
+            const player = IVSPlayer.create();
+            let hasPlayed = false;
+            player.attachHTMLVideoElement(video);
+            player.addEventListener(IVSPlayer.PlayerState.PLAYING, () => { hasPlayed = true; });
+            // IVS player errors are fatal (they stop playback). One before
+            // playback ever started means this browser/stream combination
+            // doesn't work with the IVS player at all - fall back to generic
+            // HLS rather than leaving the viewer with nothing.
+            player.addEventListener(IVSPlayer.PlayerEventType.ERROR, (err) => {
+                if (!hasPlayed) {
+                    player.delete();
+                    playWithGenericHls();
+                    return;
                 }
+                fail('Playback failed: ' + err.type + ' (' + err.message + ')');
             });
+            // Unmuted autoplay is commonly blocked by browsers. The native
+            // controls then show a play button; route that press back
+            // through the IVS player so it resumes its own playback.
+            player.addEventListener(IVSPlayer.PlayerEventType.PLAYBACK_BLOCKED, () => {
+                video.addEventListener('play', () => player.play(), { once: true });
+            });
+            player.load(source);
+            player.play();
+        }
+
+        if (ingestMode === 'WEBRTC' && window.IVSPlayer && IVSPlayer.isPlayerSupported) {
+            playWithIvsPlayer();
         }
         else {
-            fail('This browser cannot play HLS.');
+            playWithGenericHls();
         }
     </script>
 </th:block>

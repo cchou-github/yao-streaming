@@ -72,6 +72,8 @@ To close that gap, each IVS channel carries its own **playback restriction polic
 - CloudFront itself has to actively attach an `Origin` header to the one request it does proxy (via a CloudFront Function), because a same-origin browser request for this manifest doesn't reliably carry one on its own — without that, the very first hop would fail IVS's own check before a viewer ever got past the manifest.
 - The watch page's `<video>` element is marked `crossorigin="anonymous"`, since genuinely fetching from IVS's own domain for playlists and segments requires cross-origin behavior the element doesn't use by default.
 
+The player itself is also different from every other path: IVS streams are played with the **Amazon IVS Player** (Web SDK, loaded from AWS's CDN with a pinned version), not `hls.js`. AWS only documents IVS's sub-5-second latency with its own player — generic HLS players, including Safari's native one, land around 10 seconds on the same stream. If the IVS player can't run in a browser (`IVSPlayer.isPlayerSupported` is false, or its CDN is unreachable), the page falls back to the same generic `hls.js`/native playback the RTMP path uses. iOS is the exception regardless of player: AWS doesn't support low-latency playback in any iOS browser.
+
 This design accepts a real, disclosed limit: the origin check is a declared value, not a cryptographic signature, so it protects against casual/incidental access far more strongly than against a deliberate attempt to bypass it by fabricating that value directly. See [Future Improvements](future-improvements.md) for what a stronger, per-session guarantee here would need.
 
 ## Ending a stream
