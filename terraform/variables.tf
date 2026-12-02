@@ -55,7 +55,7 @@ variable "single_nat_gateway" {
 variable "eks_cluster_version" {
   description = "Confirm this is still a supported EKS minor at apply time."
   type        = string
-  default     = "1.31"
+  default     = "1.37"
 }
 
 variable "eks_cluster_endpoint_public_access_cidrs" {
