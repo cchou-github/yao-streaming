@@ -18,7 +18,7 @@ Full detail lives in `docs/guide/deployment.md` and `docs/guide/infrastructure.m
    ```
    k8s/aws/deploy.sh
    ```
-   This builds and pushes the container image, reads live values back out of `terraform output`, applies the Kubernetes manifests, and waits for the rollout. Safe to re-run — every step is idempotent.
+   This builds and pushes the container image, reads live values back out of `terraform output`, applies the Kubernetes manifests, waits for the rollout, then seeds the test users. Safe to re-run — every step is idempotent.
 
 ## Verifying a deploy landed
 
@@ -28,7 +28,7 @@ kubectl rollout status deployment/app --timeout=30s
 curl -sI "https://$(cd terraform && terraform output -raw cloudfront_domain_name)/login"
 ```
 
-A 200 on `/login` means the app is reachable through CloudFront. For anything live-streaming-specific (go-live, playback), see the `verify-live-streaming` skill.
+A 200 on `/login` means the app is reachable through CloudFront. To check login end to end, use `dev@example.com` / `password` (seeded by `deploy.sh`; `dev2`…`dev5@example.com` also exist). For anything live-streaming-specific (go-live, playback), see the `verify-live-streaming` skill.
 
 ## Rebuilding from scratch
 

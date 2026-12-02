@@ -57,7 +57,9 @@ Produces the jar `terraform apply` expects to find and deploy — Terraform read
 k8s/aws/deploy.sh
 ```
 
-Run this after `terraform apply` has finished. It builds and pushes the application's container image, reads live values back out of Terraform's own output (database endpoint, CloudFront domain, live-streaming channel identifiers, and so on), applies the Kubernetes manifests, and waits for the rollout to finish. Safe to re-run any time — every step is idempotent.
+Run this after `terraform apply` has finished. It builds and pushes the application's container image, reads live values back out of Terraform's own output (database endpoint, CloudFront domain, live-streaming channel identifiers, and so on), applies the Kubernetes manifests, waits for the rollout to finish, and finally seeds the dev/test users (`dev@example.com` … `dev5@example.com`, password `password` — see [Seed data](local-development.md#seed-data)). Safe to re-run any time — every step is idempotent.
+
+Those test logins use a publicly known password on a publicly reachable endpoint, so treat a running environment as a short-lived test session and `terraform destroy` it when you're done.
 
 ## Rebuilding from scratch
 

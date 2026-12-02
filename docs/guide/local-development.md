@@ -44,14 +44,16 @@ Never edit a migration that has already been applied — Flyway checksums them a
 
 ### Seed data
 
-Seed data lives in `app/src/main/resources/db/seed`, outside Flyway's migration path, and is **never applied automatically** — run it explicitly when you want it:
+Seed data lives in `app/src/main/resources/db/seed`, outside Flyway's migration path, so locally it is **never applied automatically** — run it explicitly when you want it:
 
 ```bash
 docker compose exec -T mysql mysql -u streaming -pstreaming streaming \
   < app/src/main/resources/db/seed/dev_user.sql
 ```
 
-This creates a `dev@example.com` / `password` user. The script is idempotent, so re-running it is safe. Seed scripts are for local development only and must never be run against a deployed environment.
+This creates five users — `dev@example.com` through `dev5@example.com`, all with the password `password` (five so up to five concurrent live streams can be tested, matching the live channel pool size). The script is idempotent, so re-running it is safe.
+
+The same script is also applied on real AWS: `k8s/aws/deploy.sh` runs it against RDS as its last step on every deploy, so these logins work on the deployed environment too. Since that environment is publicly reachable and the password is public, don't leave it running unattended — destroy it when you're done testing (see [Deployment](deployment.md#rebuilding-from-scratch)).
 
 ## Tests
 
@@ -68,7 +70,7 @@ app/                              Spring Boot application (Gradle)
 app/Dockerfile                    Slim multi-stage image (deployment)
 app/Dockerfile.dev                Single-stage image with JDK + source (local dev)
 app/src/main/resources/db/migration   Flyway migrations (auto-applied on startup)
-app/src/main/resources/db/seed        Seed data (run manually, local only)
+app/src/main/resources/db/seed        Seed data (manual locally; applied by k8s/aws/deploy.sh on AWS)
 lambda/                           Submit/complete/state-change Lambdas (standalone Gradle project)
 docker-compose.yml                Local dev stack: app + MySQL + LocalStack
 k8s/                              kind-oriented manifests, local cluster validation
