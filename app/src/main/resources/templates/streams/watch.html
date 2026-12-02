@@ -112,13 +112,28 @@
 
         function playWithIvsPlayer() {
             const player = IVSPlayer.create();
+            let hasPlayed = false;
             player.attachHTMLVideoElement(video);
+            player.addEventListener(IVSPlayer.PlayerState.PLAYING, () => { hasPlayed = true; });
+            // IVS player errors are fatal (they stop playback). One before
+            // playback ever started means this browser/stream combination
+            // doesn't work with the IVS player at all - fall back to generic
+            // HLS rather than leaving the viewer with nothing.
             player.addEventListener(IVSPlayer.PlayerEventType.ERROR, (err) => {
-                fail('Playback failed: ' + err.type + (err.code ? ' (' + err.code + ')' : ''));
+                if (!hasPlayed) {
+                    player.delete();
+                    playWithGenericHls();
+                    return;
+                }
+                fail('Playback failed: ' + err.type + ' (' + err.message + ')');
+            });
+            // Unmuted autoplay is commonly blocked by browsers. The native
+            // controls then show a play button; route that press back
+            // through the IVS player so it resumes its own playback.
+            player.addEventListener(IVSPlayer.PlayerEventType.PLAYBACK_BLOCKED, () => {
+                video.addEventListener('play', () => player.play(), { once: true });
             });
             player.load(source);
-            // Unmuted autoplay is commonly blocked by browsers; if so the
-            // viewer just presses play on the native controls.
             player.play();
         }
 
